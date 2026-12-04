@@ -80,7 +80,7 @@ The version bump goes through a pull request like any other change.
 
 1. On `main`, run `npm run release -- patch` (or `minor`, `major`, `x.y.z`). It updates the version, moves the `Unreleased` entries in `CHANGELOG.md` under it and pushes a `release/vX.Y.Z` branch.
 2. Open the pull request from the link it prints and merge it when CI is green.
-3. Run `npm run release -- tag`. It tags the merge commit and pushes the tag.
+3. Run `npm run release -- tag`. It tags the merge commit and pushes the tag. Creating the tag `vX.Y.Z` on GitHub instead works too, as long as it points to the merge commit on `main` (Releases, "Draft a new release", then choose the tag). A lightweight tag is enough, the workflow does not need an annotation.
 
 The `Release` workflow takes it from there: it publishes the package to npm, creates the GitHub release with the changelog section as notes and deploys the playground. It refuses tags that don't match `package.json` or don't point to a commit on `main`. Publishing uses npm trusted publishing, so there is no npm token in the repository.
 

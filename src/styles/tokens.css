@@ -191,20 +191,38 @@
   --cui-z-toast: 1080;
 }
 
-/* Optional dark surface tokens: used by components that render on the
-   navy hero/footer bands, toggled via [data-cui-theme="dark"]. The
-   .cui-section--dark utility gets the same tokens, so its headings and links
-   don't vanish into the band (applyPalette() writes both selectors). */
+/* Dark band tokens: used by components that render on the navy hero/footer
+   bands, toggled via [data-cui-theme="dark"]. The .cui-section--dark utility
+   gets the same tokens, so its headings and links don't vanish into the band,
+   and default Cards, inputs and menus inside it switch to dark surfaces with
+   light ink instead of staying white on white (applyPalette() writes both
+   selectors). Values are generatePalette('default').dark exactly;
+   test/styles/dark-mode.spec.js keeps the two in sync. */
 [data-cui-theme='dark'],
 .cui-section--dark {
-  --cui-text: var(--cui-color-white);
-  --cui-heading: var(--cui-color-white);
-  --cui-bg: var(--cui-color-navy);
-  --cui-bg-subtle: var(--cui-color-navy-700);
+  --cui-text: #dbdfe3;
+  --cui-text-muted: #a8b2ba;
+  --cui-text-secondary: #03b3c0;
+  --cui-text-danger: #e9827c;
+  --cui-text-success: #15b55e;
+  --cui-text-warning: #ed8800;
+  --cui-heading: #ffffff;
+  --cui-bg: #001d35;
+  --cui-bg-subtle: #1f384d;
+  --cui-bg-muted: #1a3449;
   --cui-border: rgba(255, 255, 255, 0.24);
+  --cui-border-strong: #b3bbc2;
   --cui-border-control: #8c99a4;
-  --cui-link: var(--cui-color-sky);
-  --cui-focus-ring: var(--cui-color-sky); /* teal doesn't read against navy: sky keeps 3:1+ */
+  --cui-surface: #0d283f;
+  --cui-surface-raised: #173147;
+  --cui-surface-glass: rgba(0, 29, 53, 0.9);
+  --cui-on-surface: #dbdfe3;
+  --cui-primary: #dee6ed;
+  --cui-primary-contrast: #001d35;
+  --cui-primary-hover: #ffffff;
+  --cui-link: #80cdeb; /* teal doesn't read against navy: sky keeps 4.5:1+ */
+  --cui-link-hover: #b3e1f3;
+  --cui-focus-ring: #80cdeb;
 }
 
 /* ---- Dark color mode ----

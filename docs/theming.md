@@ -14,7 +14,7 @@ Override any subset of the tokens in your own global stylesheet, loaded **after*
 }
 ```
 
-A dark-surface variant is available via `[data-cui-theme="dark"]` on any ancestor element, which flips `--cui-text`, `--cui-bg` and related tokens for content sitting on a navy background. `HeroSection` and `CtaBanner` set it on themselves whenever their `background` is dark, so outline/ghost buttons, links and focus rings in their slots switch to light ink without an override. That's for a navy *band* inside a light page, for a whole page in dark colors, see [Dark and light mode](#dark-and-light-mode).
+A dark-surface variant is available via `[data-cui-theme="dark"]` on any ancestor element, which flips `--cui-text`, `--cui-bg` and related tokens for content sitting on a navy background. That includes surfaces, muted text and primary fills, so a default `Card`, form field or menu inside the band uses dark surfaces with light ink instead of staying white on white. `HeroSection` and `CtaBanner` set it on themselves whenever their `background` is dark, so outline/ghost buttons, links and focus rings in their slots switch to light ink without an override. That's for a navy *band* inside a light page, for a whole page in dark colors, see [Dark and light mode](#dark-and-light-mode).
 
 ## Color palette configuration
 

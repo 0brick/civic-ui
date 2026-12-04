@@ -51,6 +51,8 @@ accept({ analytics: true, marketing: false }) // a "customize" choice
 hasConsent('analytics')                       // true only if accepted and that category is granted
 ```
 
+Only `accept()` (or `accept(null)`) accepts every category. `accept()` throws a `TypeError` for any other argument, such as a category name or an array, instead of recording it as full consent, so a typo cannot switch on tracking.
+
 Every call with the same `storageKey`/`version`/`maxAgeDays` shares one state, so two components gating on it can't disagree; other tabs follow through the `storage` event. The decision is stored as versioned JSON with a timestamp: a record from another `version`, an expired or a malformed one is treated as undecided, so the banner asks again. Passing a plain string (`useCookieConsent('my-key')`) still works as the storage key.
 
 [CookieConsent](components/overlay/cookie-consent.md) (the component) is presentation-only: it renders the banner and emits `accept`/`reject`/`customize` but doesn't persist a decision or block anything by itself. This composable is what actually gates trackers: check `consent.value === 'accepted'` before loading analytics/marketing scripts anywhere in your app, and drive the banner's visibility from `consent.value === null`.

@@ -117,10 +117,15 @@ export function useCookieConsent(options = {}) {
     writeRecord(storageKey, { status, version: settings.version, ts, categories: cats })
   }
 
-  // accept() with no argument grants everything; accept({ analytics: true,
-  // marketing: false }) records a "customize" choice.
+  // accept() (or accept(null)) grants everything; accept({ analytics: true,
+  // marketing: false }) records a "customize" choice. Any other argument
+  // throws: a category name or array passed by mistake must never turn into
+  // full consent for every tracker.
   function accept(categories = null) {
-    decide('accepted', categories && typeof categories === 'object' ? categories : null)
+    if (categories !== null && sanitizeCategories(categories) === null) {
+      throw new TypeError('useCookieConsent: accept() takes no argument or an object of category -> boolean, e.g. accept({ analytics: true }).')
+    }
+    decide('accepted', categories)
   }
   function reject() {
     decide('rejected', null)

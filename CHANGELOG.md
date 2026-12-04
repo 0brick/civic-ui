@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Fixed
 
 - `civic-ui audit` no longer prints the value of a hard-coded secret. The `hardcoded-secret` finding masks the value inside its snippet, and the text report and JSON output show `[redacted]` instead of the source line, so a leaked key is not repeated into the terminal or a CI log.
+- `useCookieConsent().accept()` only accepts every category when called without an argument (or with `null`). An invalid argument such as a category name or an array now throws a `TypeError` instead of being stored as full consent, so a typo cannot switch on every tracker.
 
 ## [1.1.1] - 2026-11-04
 

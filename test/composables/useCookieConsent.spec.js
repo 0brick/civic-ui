@@ -50,6 +50,22 @@ describe('useCookieConsent', () => {
     expect(useCookieConsent().consent.value).toBeNull()
   })
 
+  it('grants every category only for accept() without a category object', () => {
+    const { consent, accept, hasConsent } = useCookieConsent()
+    expect(() => accept('analytics')).toThrow(TypeError)
+    expect(() => accept(['analytics'])).toThrow(TypeError)
+    expect(consent.value).toBeNull()
+    expect(window.localStorage.getItem(KEY)).toBeNull()
+
+    accept({ analytics: true })
+    expect(consent.value).toBe('accepted')
+    expect(hasConsent('analytics')).toBe(true)
+    expect(hasConsent('marketing')).toBe(false)
+
+    accept(null)
+    expect(hasConsent('marketing')).toBe(true)
+  })
+
   it('answers per category', () => {
     const { accept, reject, hasConsent } = useCookieConsent()
     accept({ analytics: true, marketing: false })

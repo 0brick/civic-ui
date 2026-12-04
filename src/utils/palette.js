@@ -224,6 +224,22 @@ function controlBorderOn(base, against) {
   return against.reduce((color, bg) => ensureContrast(color, bg, CONTRAST.UI), base)
 }
 
+// Lightens `base` until it holds `minRatio` against every (dark) background.
+// ensureContrast() can flip toward black when a slightly lighter surface
+// offers more headroom, which leaves the outline invisible on the band
+// itself; a control outline on a dark band always stays on the light side.
+function lightenOn(base, backgrounds, minRatio = CONTRAST.UI) {
+  const list = backgrounds.map((bg) => parseColor(bg))
+  let rgb = parseColor(base)
+  for (let i = 0; i < 100; i++) {
+    if (list.every((bg) => getContrastRatio(rgb, bg) >= minRatio)) return rgbToHex(rgb)
+    const hsl = rgbToHsl(rgb)
+    if (hsl.l >= 100) break
+    rgb = hslToRgb({ h: hsl.h, s: hsl.s, l: Math.min(100, hsl.l + 1) })
+  }
+  return rgbToHex(rgb)
+}
+
 // ensureContrast() stops at the first lightness step past its target, which
 // can land a hair above it (the default dark danger text came out at
 // 4.5002:1): a checker that rounds or blends a little differently then
@@ -343,19 +359,47 @@ function buildResult(roles) {
     '--cui-focus-ring': focusRing
   }
 
+  // A dark band inside a light page (hero, footer, dark card): content keeps
+  // its own on-dark tokens, including the surfaces a nested Card or form
+  // paints itself with. Without these, --cui-text flipped to light while
+  // --cui-surface stayed white, so default components became white on white.
+  const bandSurface = mix(primary, '#ffffff', 0.05)
+  const bandSurfaceRaised = mix(primary, '#ffffff', 0.09)
+  const bandBgMuted = mix(primary, '#ffffff', 0.1)
+  // The lightest nested surface (--cui-bg-subtle, 12 % white): text and
+  // controls checked against it hold on every darker surface too.
+  const bandSurfaceTop = mix(primary, '#ffffff', 0.12)
+  const bandAa = (fg) => ensureContrast(fg, bandSurfaceTop, CONTRAST.AA_TEXT)
+  const bandInkFill = ensureContrast(
+    rgbToHex(hslToRgb({ h: rgbToHsl(parseColor(primary)).h, s: clamp(rgbToHsl(parseColor(primary)).s * 0.35, 5, 30), l: 90 })),
+    primary,
+    CONTRAST.UI
+  )
+
   const dark = {
-    '--cui-text': dimmedOn(primary, CONTRAST.AA_TEXT),
+    '--cui-text': bandAa(dimmedOn(primary, CONTRAST.AA_TEXT)),
+    '--cui-text-muted': bandAa(mix('#ffffff', primary, 0.34)),
+    '--cui-text-secondary': bandAa(secondary),
+    '--cui-text-danger': bandAa(danger),
+    '--cui-text-success': bandAa(success),
+    '--cui-text-warning': bandAa(warning),
     '--cui-heading': ensureContrast('#ffffff', primary, CONTRAST.AA_LARGE),
     '--cui-bg': primary,
     '--cui-bg-subtle': mix(primary, '#ffffff', 0.12),
+    '--cui-bg-muted': bandBgMuted,
     '--cui-border': withAlpha(ensureContrast('#ffffff', primary, CONTRAST.UI), 0.24),
-    // Toward white on a dark band, toward black on a light one (as dimmedOn).
-    '--cui-border-control': controlBorderOn(
-      mix(relativeLuminance(parseColor(primary)) < 0.5 ? '#ffffff' : '#000000', primary, 0.45),
-      [primary]
-    ),
-    '--cui-link': ensureContrast(highlight, primary, CONTRAST.AA_TEXT),
-    '--cui-focus-ring': ensureContrast(highlight, primary, CONTRAST.UI)
+    '--cui-border-strong': lightenOn(mix('#ffffff', primary, 0.3), [primary, bandSurface, bandSurfaceRaised, bandBgMuted, bandSurfaceTop]),
+    '--cui-border-control': lightenOn(mix('#ffffff', primary, 0.45), [primary, bandSurface, bandSurfaceRaised, bandBgMuted, bandSurfaceTop]),
+    '--cui-surface': bandSurface,
+    '--cui-surface-raised': bandSurfaceRaised,
+    '--cui-surface-glass': withAlpha(primary, 0.9),
+    '--cui-on-surface': bandAa(dimmedOn(primary, CONTRAST.AA_TEXT)),
+    '--cui-primary': bandInkFill,
+    '--cui-primary-contrast': ensureContrast(primary, bandInkFill, CONTRAST.AA_TEXT),
+    '--cui-primary-hover': '#ffffff',
+    '--cui-link': bandAa(highlight),
+    '--cui-link-hover': bandAa(mix(highlight, '#ffffff', 0.4)),
+    '--cui-focus-ring': lightenOn(highlight, [primary, bandSurface, bandSurfaceRaised, bandBgMuted, bandSurfaceTop])
   }
 
   const darkMode = buildDarkMode(roles)
@@ -406,6 +450,14 @@ function buildResult(roles) {
     'Info text on info surface': checkContrast(infoPair.text, infoPair.bg),
     'Text on dark surface (hero/footer)': checkContrast(dark['--cui-text'], primary),
     'Heading on dark surface': checkContrast(dark['--cui-heading'], primary),
+    'Muted text on dark raised surface': checkContrast(dark['--cui-text-muted'], dark['--cui-surface-raised']),
+    'Secondary text on dark raised surface': checkContrast(dark['--cui-text-secondary'], dark['--cui-surface-raised']),
+    'Error text on dark raised surface': checkContrast(dark['--cui-text-danger'], dark['--cui-surface-raised']),
+    'Success text on dark raised surface': checkContrast(dark['--cui-text-success'], dark['--cui-surface-raised']),
+    'Warning text on dark raised surface': checkContrast(dark['--cui-text-warning'], dark['--cui-surface-raised']),
+    'Link on dark raised surface': checkContrast(dark['--cui-link'], dark['--cui-surface-raised']),
+    'Link hover on dark raised surface': checkContrast(dark['--cui-link-hover'], dark['--cui-surface-raised']),
+    'Label on dark primary fill': checkContrast(dark['--cui-primary-contrast'], dark['--cui-primary']),
     'Control border on dark surface': checkContrast(dark['--cui-border-control'], primary),
     // Dark color mode: every text token is checked against the *lightest*
     // dark surface it can land on (a raised Modal/Dropdown), the worst case.

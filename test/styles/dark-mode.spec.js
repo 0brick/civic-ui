@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cwd } from 'node:process'
 import { generatePalette } from '../../src/utils/palette.js'
+import { getContrastRatio } from '../../src/utils/color.js'
 
 const css = readFileSync(join(cwd(), 'src', 'styles', 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -43,6 +44,57 @@ describe('dark color mode tokens', () => {
       if (key === 'color-scheme') continue
       expect(root, key).toHaveProperty(key)
     }
+  })
+})
+
+describe('dark band tokens', () => {
+  const expected = generatePalette('default').dark
+  const band = block("[data-cui-theme='dark'],\n.cui-section--dark")
+
+  // Components inside a dark band read these; missing ones fell back to the
+  // light defaults, which made a default Card or TextInput white on white.
+  const BAND_TOKENS = [
+    '--cui-text',
+    '--cui-text-muted',
+    '--cui-text-secondary',
+    '--cui-text-danger',
+    '--cui-text-success',
+    '--cui-text-warning',
+    '--cui-heading',
+    '--cui-bg',
+    '--cui-bg-subtle',
+    '--cui-bg-muted',
+    '--cui-border',
+    '--cui-border-strong',
+    '--cui-border-control',
+    '--cui-surface',
+    '--cui-surface-raised',
+    '--cui-surface-glass',
+    '--cui-on-surface',
+    '--cui-primary',
+    '--cui-primary-contrast',
+    '--cui-primary-hover',
+    '--cui-link',
+    '--cui-link-hover',
+    '--cui-focus-ring'
+  ]
+
+  it("[data-cui-theme=dark] matches generatePalette('default').dark", () => {
+    expect(band).toEqual(expected)
+  })
+
+  it('defines every token a nested component reads', () => {
+    for (const key of BAND_TOKENS) expect(band, key).toHaveProperty(key)
+  })
+
+  it('keeps text and controls readable on the band and its surfaces', () => {
+    const surfaces = ['--cui-bg', '--cui-bg-subtle', '--cui-bg-muted', '--cui-surface', '--cui-surface-raised']
+    for (const surface of surfaces) {
+      expect(getContrastRatio(band['--cui-text'], band[surface]), `text on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      expect(getContrastRatio(band['--cui-on-surface'], band[surface]), `on-surface on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      expect(getContrastRatio(band['--cui-border-control'], band[surface]), `control border on ${surface}`).toBeGreaterThanOrEqual(3)
+    }
+    expect(getContrastRatio(band['--cui-primary-contrast'], band['--cui-primary'])).toBeGreaterThanOrEqual(4.5)
   })
 })
 

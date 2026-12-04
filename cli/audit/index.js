@@ -172,6 +172,14 @@ function stripComments(line, state) {
   return out
 }
 
+// A redacted finding keeps its line but never its value: the raw line would
+// otherwise reach the terminal, the JSON output and CI logs.
+function redactSecret(line, match) {
+  const sep = match[0].search(/[:=]/)
+  const masked = sep === -1 ? '[redacted]' : `${match[0].slice(0, sep + 1)} [redacted]`
+  return line.slice(0, match.index) + masked + line.slice(match.index + match[0].length)
+}
+
 function auditFile(abs, root, activeRules, only) {
   const rel = relative(root, abs).split(sep).join('/')
   const kind = EXTENSIONS[extname(abs).toLowerCase()]
@@ -182,7 +190,7 @@ function auditFile(abs, root, activeRules, only) {
   const lines = source.split('\n')
   const findings = []
 
-  const push = (rule, offset, message) => {
+  const push = (rule, offset, message, snippet) => {
     const { line, column } = pos(offset)
     if (disabled.isDisabled(line, rule.id)) return
     findings.push({
@@ -197,7 +205,7 @@ function auditFile(abs, root, activeRules, only) {
       help: rule.help,
       wcag: rule.wcag,
       ref: rule.ref,
-      snippet: (lines[line - 1] || '').trim().slice(0, 160)
+      snippet: (snippet ?? lines[line - 1] ?? '').trim().slice(0, 160)
     })
   }
 
@@ -252,8 +260,8 @@ function auditFile(abs, root, activeRules, only) {
         if (rule.target !== target) continue
         const m = rule.pattern.exec(code)
         if (!m || (rule.skipIf && rule.skipIf.test(code))) continue
-        const message = rule.redact ? `${rule.title} (${m[0].slice(0, 12)}…)` : `${rule.title}: ${m[0].trim().slice(0, 60)}`
-        push(rule, offset + m.index, message)
+        const message = rule.redact ? `${rule.title} (value redacted)` : `${rule.title}: ${m[0].trim().slice(0, 60)}`
+        push(rule, offset + m.index, message, rule.redact ? redactSecret(code, m) : null)
       }
       offset += raw.length + 1
     }

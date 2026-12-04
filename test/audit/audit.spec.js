@@ -172,6 +172,10 @@ describe('runAudit: a project with problems', () => {
     expect(result.findings.some((f) => f.file.endsWith('.spec.js'))).toBe(false)
     const secret = result.findings.find((f) => f.ruleId === 'hardcoded-secret')
     expect(secret.message).not.toContain('abcdefghijklmnop')
+    expect(secret.snippet).toContain('[redacted]')
+    expect(secret.snippet).not.toContain('abcdefghijklmnop')
+    expect(formatReport(result)).not.toContain('abcdefghijklmnop')
+    expect(formatJson(result)).not.toContain('abcdefghijklmnop')
   })
 
   it('summarizes and fails', () => {
@@ -244,9 +248,12 @@ describe('civic-ui CLI', () => {
       const r1 = run(['audit', '--no-npm-audit', '--no-color'], bad)
       expect(r1.status).toBe(1)
       expect(r1.stdout).toContain('civic-ui audit')
+      expect(r1.stdout).not.toContain('abcdefghijklmnop')
       expect(run(['civic', '--no-npm-audit'], good).status).toBe(0)
       expect(run(['audit', '--no-npm-audit', '--fail-on', 'never'], bad).status).toBe(0)
-      const json = JSON.parse(run(['audit', '--no-npm-audit', '--json'], bad).stdout)
+      const raw = run(['audit', '--no-npm-audit', '--json'], bad).stdout
+      expect(raw).not.toContain('abcdefghijklmnop')
+      const json = JSON.parse(raw)
       expect(json.summary.errors).toBeGreaterThan(0)
       expect(run(['audit', '--bogus'], good).status).toBe(2)
     } finally {
